@@ -8,7 +8,7 @@ process.env.TZ = 'Europe/Madrid';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { components, mergeBirthdays, nameOfTitle, parseBirthdayCalendar, parseBirthdays, parseVcards, readDate, shownName, typedBirthdays, upcomingBirthdays } from './birthdays.ts';
+import { components, mergeBirthdays, nameOfTitle, parseBirthdayCalendar, parseBirthdays, parseVcards, readDate, shownName, slimContacts, typedBirthdays, upcomingBirthdays } from './birthdays.ts';
 
 const fx = (name: string) => readFileSync(new URL(`fixtures/${name}`, import.meta.url), 'utf8');
 const byName = (list: { name: string }[]) => list.map((b) => b.name).sort();
@@ -22,6 +22,31 @@ test('Nextcloud’s birthday calendar: names out of «🎂 Name (year)», the ye
   assert.deepEqual(list.find((b) => b.name === '王芳'), { name: '王芳', month: 1, day: 15, year: 1979 });
   // The alarm inside each event is not the event: its description doesn't override the title.
   assert.ok(list.every((b) => !b.name.includes('🎂')));
+});
+
+test('Nextcloud’s calendar holds anniversaries and deaths too: only its birthdays are birthdays', () => {
+  // As Nextcloud's BirthdayService writes them (apps/dav/lib/CalDAV/BirthdayService.php): «💍 Name (year)» and «Death of
+  // Name (year)», and the forms of a database without 4-byte characters («Name (⚭2015)», «Name (*1990)»), each with its
+  // X-NEXTCLOUD-BC-FIELD-TYPE. Fictitious people; written for the test, not recorded.
+  const list = parseBirthdayCalendar(fx('nextcloud-contact-birthdays-anniversary-death.ics'));
+  assert.deepEqual(list, [{ name: 'Ana García', month: 12, day: 12, year: 1986 }, { name: 'Luis Pérez', month: 3, day: 17, year: 1990 }]);
+  // A hand-made «Aniversario de boda» is not the birthday of «boda».
+  assert.deepEqual(nameOfTitle('Aniversario de boda'), { name: 'Aniversario de boda' });
+});
+
+test('the copy kept of contacts: names and dates only, the same birthdays read again; pictures never parsed', () => {
+  for (const f of ['nextcloud-contacts.vcf', 'nextcloud-contact-birthdays.ics', 'nextcloud-contact-birthdays-anniversary-death.ics', 'ezvcard-john-doe-android.vcf', 'ezvcard-john-doe-gmail.vcf', 'ezvcard-john-doe-iphone.vcf', 'ezvcard-john-doe-ms-outlook.vcf', 'ezvcard-john-doe-evolution.vcf']) {
+    const text = fx(f);
+    const slim = slimContacts(text);
+    assert.deepEqual(parseBirthdays(slim), parseBirthdays(text), f);
+    assert.deepEqual(parseBirthdays(slim, { yearFromStart: true }), parseBirthdays(text, { yearFromStart: true }), f);
+    assert.ok(!/^(?:[^:\r\n]*\.)?(?:PHOTO|TEL|ADR|EMAIL|NOTE|URL)[;:]/im.test(slim), f);
+  }
+  // A contact with a picture of 4 MB: some 150 bytes kept, and the picture not split into properties.
+  const big = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:Ana García', 'N:García;Ana;;;', 'BDAY:1986-12-12', `PHOTO;ENCODING=b;TYPE=JPEG:${'A'.repeat(4 * 1024 * 1024)}`, 'TEL;TYPE=CELL:+34 600 000 000', 'END:VCARD', ''].join('\r\n');
+  assert.ok(slimContacts(big).length < 200, String(slimContacts(big).length));
+  assert.deepEqual(components(big, 'VCARD')[0]!.map((p) => p.name), ['VERSION', 'FN', 'N', 'BDAY', 'TEL']);
+  assert.deepEqual(parseBirthdays(slimContacts(big)), [{ name: 'Ana García', given: 'Ana', month: 12, day: 12, year: 1986 }]);
 });
 
 test('Nextcloud’s address book: the contacts with a birthday, vCard 3 and 4, the given name kept', () => {

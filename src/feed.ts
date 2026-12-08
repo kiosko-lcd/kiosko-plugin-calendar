@@ -33,6 +33,38 @@ export interface FeedOptions {
    */
   accept?: (body: string) => string | null;
   prefix?: string;
+  /** Past this size the answer is not read (the copy on disk stays in use, and the reason is said). Default: no limit. */
+  maxBytes?: number;
+  /** What of an accepted answer to keep and give (default: all of it): the copy on disk is this. */
+  slim?: (body: string) => string;
+}
+
+/** The answer is bigger than the source reads. */
+class TooBig extends Error {}
+
+/** The body of an answer, up to `max` bytes: past that it stops reading and throws (a declared size past it, before reading). */
+export async function limitedText(res: Response, max: number): Promise<string> {
+  const tooBig = () => new TooBig(`the answer is larger than ${max >= 1024 * 1024 ? `${Math.round(max / 1024 / 1024)} MB` : `${Math.ceil(max / 1024)} KB`}`);
+  const declared = Number(res.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > max) {
+    await res.body?.cancel().catch(() => undefined);
+    throw tooBig();
+  }
+  if (!res.body) return '';
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => undefined);
+      throw tooBig();
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks, size).toString('utf8');
 }
 
 /** The ICS check: a feed, or why the answer is not one. */
@@ -86,7 +118,7 @@ function readIfExists(path: string): string | null {
 
 /** Why a download failed, in words that can't contain the address. */
 function reason(err: unknown): string {
-  if (err instanceof NotAnIcsFeed || err instanceof HttpError) return err.message;
+  if (err instanceof NotAnIcsFeed || err instanceof HttpError || err instanceof TooBig) return err.message;
   if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) return 'no answer in time';
   const code = (err as { cause?: { code?: unknown } } | undefined)?.cause?.code;
   return typeof code === 'string' ? `unreachable (${code})` : 'unreachable';
@@ -122,9 +154,10 @@ export async function fetchIcs(url: string, o: FeedOptions): Promise<FeedResult>
     });
     if (res.status === 304 && cached) return { ics: cached, cached: false };
     if (!res.ok) throw new HttpError(`HTTP ${res.status}`);
-    const body = await res.text();
-    const problem = (o.accept ?? icsProblem)(body);
+    const whole = o.maxBytes === undefined ? await res.text() : await limitedText(res, o.maxBytes);
+    const problem = (o.accept ?? icsProblem)(whole);
     if (problem) throw new NotAnIcsFeed(problem);
+    const body = o.slim ? o.slim(whole) : whole;
     try {
       mkdirSync(o.dir, { recursive: true });
       writeFileSync(files.ics, body, { encoding: 'utf8', mode: 0o600 });

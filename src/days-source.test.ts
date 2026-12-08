@@ -178,6 +178,12 @@ test('birthdays: an address with a user and password (Nextcloud’s export) goes
     assert.equal(got.length, 5, 'the same five people in both');
     assert.ok(seen.every((s) => !s.url!.includes('s3cr')), 'the password never in the request line');
     assert.equal(readdirSync(dir).filter((f) => f.startsWith('contacts-')).length, 2, 'a copy of each on disk');
+    // The copies keep names and dates only: no phone, no UID, nothing else of the contacts.
+    for (const f of readdirSync(dir).filter((f) => f.startsWith('contacts-') && f.endsWith('.ics'))) {
+      const kept = readFileSync(join(dir, f), 'utf8');
+      assert.ok(!/^(?:TEL|UID|EMAIL|ADR|PHOTO)[;:]/m.test(kept), kept);
+      assert.match(kept, /^BDAY:|^DTSTART/m);
+    }
     // A wrong password and a web page: said without the address nor the password.
     const bad = `http://admin:wrong@127.0.0.1:${port}/remote.php/dav/addressbooks/users/admin/contacts?export`;
     const page = `${base}/index.php`;

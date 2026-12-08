@@ -14,7 +14,7 @@ import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'no
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createHttp, defineSource, HttpError, PluginError, t, type HttpClient } from '@kiosko/sdk';
-import { mergeBirthdays, parseBirthdays, typedBirthdays, type Birthday } from './birthdays.ts';
+import { mergeBirthdays, parseBirthdays, slimContacts, typedBirthdays, type Birthday } from './birthdays.ts';
 import { todayKey } from './dates.ts';
 import { demoBirthdays, demoHolidays, type HolidaysData } from './days-demo.ts';
 import { L, TYPE_LABELS } from './days-words.ts';
@@ -137,7 +137,8 @@ export const birthdays = defineSource({
     });
     if (urls.length) {
       const timeoutMs = Math.max(1000, Math.round((ctx.timeoutMs * 2) / 3));
-      const texts = await fetchAll(urls, { dir: ctx.cacheDir || ctx.dataDir, timeoutMs, signal: ctx.signal, log: ctx.log, profile: (ctx as { profile?: string }).profile, accept: contactsProblem, prefix: 'contacts', what: 'contacts address' });
+      // Up to 32 MB, as a file; only names and dates kept on disk (what a 304 or an outage reads again).
+      const texts = await fetchAll(urls, { dir: ctx.cacheDir || ctx.dataDir, timeoutMs, signal: ctx.signal, log: ctx.log, profile: (ctx as { profile?: string }).profile, accept: contactsProblem, prefix: 'contacts', what: 'contacts address', maxBytes: MAX_FILE, slim: slimContacts });
       failed += urls.length - texts.length;
       for (const text of texts) lists.push(parseBirthdays(text, { yearFromStart: o.yearFromStart }));
     }

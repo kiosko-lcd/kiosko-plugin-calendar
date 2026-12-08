@@ -50,7 +50,7 @@ const unescape = (s: string) => s.replace(/\\([nN,;:\\])/g, (_, c: string) => (c
  * a tab continues the one before), and so are quoted-printable soft breaks
  * (a value ending in `=`).
  */
-export function components(text: string, kind: 'VCARD' | 'VEVENT'): Prop[][] {
+function logicalLines(text: string): string[] {
   const raw = text.replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n');
   const lines: string[] = [];
   for (let i = 0; i < raw.length; i++) {
@@ -60,6 +60,36 @@ export function components(text: string, kind: 'VCARD' | 'VEVENT'): Prop[][] {
     }
     lines.push(line);
   }
+  return lines;
+}
+
+/** A line's property name, without Apple's group (`item1.BDAY` → `BDAY`); '' for no property. */
+function nameOf(line: string): string {
+  const colon = line.indexOf(':');
+  if (colon <= 0) return '';
+  return line.slice(0, colon).split(';')[0]!.replace(/^[^.]*\./, '').toUpperCase();
+}
+
+/** Pictures, sounds and keys: what makes a contacts file big, and nothing a birthday needs. */
+const BULKY = new Set(['PHOTO', 'LOGO', 'SOUND', 'KEY', 'ATTACH']);
+
+/** What a birthday is read from: the rest of a contact (phones, addresses, notes, pictures) is never kept. */
+const NEEDED = new Set(['BEGIN', 'END', 'VERSION', 'FN', 'N', 'NICKNAME', 'BDAY', 'DTSTART', 'RRULE', 'SUMMARY', 'STATUS', 'X-NEXTCLOUD-BC-FIELD-TYPE', 'X-NEXTCLOUD-BC-YEAR', 'X-NEXTCLOUD-BC-UNKNOWN-YEAR']);
+
+/**
+ * Contacts or a birthday calendar down to what its birthdays are read from
+ * (names, dates, the calendar's own fields), one property a line: the copy
+ * kept on disk, a few kilobytes where the address answered megabytes of
+ * pictures, and none of the contacts' phones, addresses or notes. Read
+ * again, it gives the same birthdays.
+ */
+export function slimContacts(text: string): string {
+  return `${logicalLines(text).filter((l) => NEEDED.has(nameOf(l))).join('\r\n')}\r\n`;
+}
+
+export function components(text: string, kind: 'VCARD' | 'VEVENT'): Prop[][] {
+  // A picture's base64 (megabytes, at times) is never split into parameters nor decoded.
+  const lines = logicalLines(text).filter((l) => !BULKY.has(nameOf(l)));
   const out: Prop[][] = [];
   let current: Prop[] | null = null;
   let depth = 0;
@@ -163,7 +193,8 @@ export function nameOfTitle(title: string): { name: string; year?: number } {
     /^(.+?)[’'`]s?\s+birthday$/i,
     /^(?:birthday|bday|b-day)\s*[:\-–—]?\s+(?:of\s+)?(.+)$/i,
     /^(.+?)\s*[\-–—:]\s*(?:birthday|cumpleaños|geburtstag)$/i,
-    /^(?:cumpleaños|cumple|aniversario)\s+(?:de\s+)?(.+)$/i,
+    // Not «aniversario»: an anniversary is not a birthday («Aniversario de boda» is nobody's).
+    /^(?:cumpleaños|cumple)\s+(?:de\s+)?(.+)$/i,
     /^(?:geburtstag)\s*[:\-–—]?\s+(?:von\s+)?(.+)$/i,
     /^(.+?)\s+(?:hat|feiert)\s+geburtstag$/i,
     /^(.+?)\s*(?:的)?\s*生日$/,
@@ -185,11 +216,16 @@ export function nameOfTitle(title: string): { name: string; year?: number } {
  * Nextcloud's `X-NEXTCLOUD-BC-YEAR`, or the one in the title's brackets;
  * with `yearFromStart`, the year a yearly series starts (as calendars made
  * from contacts do; not those started the day they were typed in).
+ * Nextcloud's «Contact birthdays» also holds wedding anniversaries («💍 Ana
+ * García (2015)») and deaths («Death of Ana García»): only its birthdays
+ * (`X-NEXTCLOUD-BC-FIELD-TYPE:BDAY`) are birthdays.
  */
 export function parseBirthdayCalendar(text: string, o: { yearFromStart?: boolean } = {}): Birthday[] {
   const out: Birthday[] = [];
   for (const ev of components(text, 'VEVENT')) {
     if ((first(ev, 'STATUS')?.value ?? '').toUpperCase() === 'CANCELLED') continue;
+    const field = first(ev, 'X-NEXTCLOUD-BC-FIELD-TYPE')?.value.trim().toUpperCase();
+    if (field && field !== 'BDAY') continue;
     const start = first(ev, 'DTSTART');
     if (!start) continue;
     const date = readDate(start.value.slice(0, 8));
