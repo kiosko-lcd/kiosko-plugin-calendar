@@ -22,7 +22,7 @@
   "homepage": "https://github.com/kiosko-lcd/kiosko-plugin-calendar#readme",
   "repository": "https://github.com/kiosko-lcd/kiosko-plugin-calendar.git",
   "icon": "calendar",
-  "sdk": "^0.2.0",
+  "sdk": "^0.2.12",
   "platforms": [
     "linux",
     "darwin",
@@ -920,7 +920,7 @@
         "default": {
           "days": 30,
           "showAge": true,
-          "firstNames": false,
+          "showSurnames": true,
           "rows": 0
         },
         "x-ui": {},
@@ -972,24 +972,24 @@
             },
             "type": "boolean"
           },
-          "firstNames": {
-            "title": "First names only",
-            "description": "For a screen others see.",
-            "default": false,
+          "showSurnames": {
+            "title": "Show surnames",
+            "description": "Off: first names only, for a screen others see.",
+            "default": true,
             "x-ui": {
               "label": {
-                "en": "First names only",
-                "es": "Solo el nombre de pila",
-                "de": "Nur Vornamen",
-                "zh-Hans": "只显示名字",
-                "zh-Hant": "只顯示名字"
+                "en": "Show surnames",
+                "es": "Mostrar los apellidos",
+                "de": "Nachnamen anzeigen",
+                "zh-Hans": "显示姓氏",
+                "zh-Hant": "顯示姓氏"
               },
               "help": {
-                "en": "For a screen others see.",
-                "es": "Para una pantalla que ven otros.",
-                "de": "Für einen Bildschirm, den andere sehen.",
-                "zh-Hans": "适合别人也能看到的屏幕。",
-                "zh-Hant": "適合別人也看得到的螢幕。"
+                "en": "Off: first names only, for a screen others see.",
+                "es": "Apagado: solo el nombre de pila, para una pantalla que ven otros.",
+                "de": "Aus: nur Vornamen, für einen Bildschirm, den andere sehen.",
+                "zh-Hans": "关闭：只显示名字，适合别人也能看到的屏幕。",
+                "zh-Hant": "關閉：只顯示名字，適合別人也看得到的螢幕。"
               }
             },
             "type": "boolean"
@@ -1389,7 +1389,7 @@
           "files": [],
           "addresses": [],
           "people": {},
-          "yearFromStart": true
+          "showAgeFromFirstYear": true
         },
         "x-ui": {},
         "type": "object",
@@ -1502,7 +1502,7 @@
               "type": "string"
             }
           },
-          "yearFromStart": {
+          "showAgeFromFirstYear": {
             "title": "Calendars: the first year is the year of birth",
             "description": "For yearly events that start on the day of birth, as calendars made from contacts do. Turn it off if yours started the year you typed them in.",
             "default": true,

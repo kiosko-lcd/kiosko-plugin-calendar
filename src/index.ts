@@ -357,7 +357,7 @@ export default definePlugin({
   name: { en: 'Calendar', es: 'Calendario', de: 'Kalender', 'zh-Hant': '行事曆', 'zh-Hans': '日历' },
   version: VERSION,
   languages: ['en', 'es', 'de', 'zh-Hant', 'zh-Hans'],
-  sdk: '^0.2.0',
+  sdk: '^0.2.12',
   // `user`: the calendar and contacts addresses the user gives; Nager.Date for the holidays; the contacts files the user names.
   permissions: { network: ['user', 'nagerholidays.com'], files: ['user'] },
   resources: {

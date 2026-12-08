@@ -99,7 +99,7 @@ Uses: `calendar/birthdays`.
 |---|---|---|---|
 | `days` | number | `30` | Days ahead. Birthdays further away are not shown; with none in these days, the card passes its turn. |
 | `showAge` | boolean | `true` | Show the age. When the year of birth is known. |
-| `firstNames` | boolean | `false` | First names only. For a screen others see. |
+| `showSurnames` | boolean | `true` | Show surnames. Off: first names only, for a screen others see. |
 | `rows` | number | `0` | Rows. 0 = as many as fit. A number shows that many, in rows of a readable size (fewer when the tile is too small for them); the rest are counted in "+N more". |
 
 The age shows only when the year of birth is known: contacts often have the day and month alone, and then the row says the day only. Someone born on 29 February has their birthday on the 28th in other years. On the day, the card keeps the panel awake; the rest of the time it lets it sleep.
@@ -144,12 +144,13 @@ Birthdays from your contacts (a vCard file or address: Google Contacts, iCloud, 
 | `files` | list | `[]` | Contacts or calendar files. A .vcf exported from Google Contacts, iCloud, Outlook or your phone, or an .ics. Read again only when it changes. |
 | `addresses` | list | `[]` | Contacts or calendar addresses. A vCard or ICS address, such as Nextcloud’s export (https://user:app-password@…/contacts?export) or a published birthday calendar. Anyone with it reads your contacts: treat it like a password. |
 | `people` | map | `{}` | Birthdays typed in. 1985-04-12, or 04-12 without the year. |
-| `yearFromStart` | boolean | `true` | Calendars: the first year is the year of birth. For yearly events that start on the day of birth, as calendars made from contacts do. Turn it off if yours started the year you typed them in. |
+| `showAgeFromFirstYear` | boolean | `true` | Calendars: the first year is the year of birth. For yearly events that start on the day of birth, as calendars made from contacts do. Turn it off if yours started the year you typed them in. |
 
 - **vCard** (3.0, 4.0 and Android's 2.1): the `BDAY` of each contact, with or without the year (`--0412`), Apple's placeholder year left out (`X-APPLE-OMIT-YEAR`). Exports of Google Contacts, iCloud, Outlook, Evolution, Android and Nextcloud read the same.
-- **Birthday calendars** (ICS): one yearly event per person. The name comes out of the title (`🎂 Ana García (1986)`, `Alex's birthday`, `Cumpleaños de Luis`, `Geburtstag von Jonas`, `王芳的生日`…) and the year from the title, from Nextcloud's own field, or from the first year of the series (**yearFromStart**).
+- **Birthday calendars** (ICS): one yearly event per person. The name comes out of the title (`🎂 Ana García (1986)`, `Alex's birthday`, `Cumpleaños de Luis`, `Geburtstag von Jonas`, `王芳的生日`…) and the year from the title, from Nextcloud's own field, or from the first year of the series (**showAgeFromFirstYear**). Nextcloud's «Contact birthdays» also holds wedding anniversaries (`💍 Ana García (2015)`) and deaths (`Death of …`): only its birthdays count (its `X-NEXTCLOUD-BC-FIELD-TYPE`), and an «Aniversario» is never taken for a birthday.
 - **Nextcloud**: the address book's export, with an app password (*Settings → Security → Devices & sessions → Create new app password*) in the address: `https://user:app-password@cloud.example.com/remote.php/dav/addressbooks/users/user/contacts?export`. The password travels as HTTP authentication and never shows in logs nor errors. Its «Contact birthdays» calendar works too (`…/calendars/user/contact_birthdays?export`).
 - The same person in two lists (a file and an address, say) shows once.
+- **Size and what is kept**: a file or an address is read up to 32 MB (past that, the address keeps its last copy and the log says why). Pictures are never parsed, and the copy of an address kept for when it doesn't answer (in the cache folder: RAM on Linux) holds only names and dates, none of the contacts' phones, addresses, notes or pictures.
 
 ### Public holidays — `calendar/holidays`
 
