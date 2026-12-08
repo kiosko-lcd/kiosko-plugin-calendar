@@ -36,15 +36,15 @@ const MAX_FILE = 32 * 1024 * 1024;
 /** Each file's birthdays, kept while the file doesn't change (by size and time). */
 const files = new Map<string, { size: number; mtimeMs: number; list: Birthday[] }>();
 
-function readContactsFile(path: string, yearFromStart: boolean): Birthday[] {
+function readContactsFile(path: string, ageFromFirstYear: boolean): Birthday[] {
   const full = path.startsWith('~/') ? join(homedir(), path.slice(2)) : path;
   const st = statSync(full);
   if (!st.isFile()) throw new Error('not a file');
   if (st.size > MAX_FILE) throw new Error(`bigger than ${MAX_FILE / 1024 / 1024} MB`);
-  const key = `${full}|${yearFromStart}`;
+  const key = `${full}|${ageFromFirstYear}`;
   const kept = files.get(key);
   if (kept && kept.size === st.size && kept.mtimeMs === st.mtimeMs) return kept.list;
-  const list = parseBirthdays(readFileSync(full, 'utf8'), { yearFromStart });
+  const list = parseBirthdays(readFileSync(full, 'utf8'), { ageFromFirstYear });
   files.set(key, { size: st.size, mtimeMs: st.mtimeMs, list });
   return list;
 }
@@ -94,7 +94,7 @@ export const birthdays = defineSource({
       valueLabel: L('Date', 'Fecha', 'Datum', '日期', '日期'),
       help: L('1985-04-12, or 04-12 without the year.', '1985-04-12, o 04-12 sin el año.', '1985-04-12 oder 04-12 ohne Jahr.', '1985-04-12，或不含年份的 04-12。', '1985-04-12，或不含年份的 04-12。'),
     }),
-    yearFromStart: t.boolean({
+    showAgeFromFirstYear: t.boolean({
       default: true,
       advanced: true,
       label: L('Calendars: the first year is the year of birth', 'Calendarios: el primer año es el de nacimiento', 'Kalender: Das erste Jahr ist das Geburtsjahr', '日历：第一年即出生年份', '行事曆：第一年即出生年份'),
@@ -128,7 +128,7 @@ export const birthdays = defineSource({
     let failed = 0;
     paths.forEach((p, i) => {
       try {
-        lists.push(readContactsFile(p, o.yearFromStart));
+        lists.push(readContactsFile(p, o.showAgeFromFirstYear));
       } catch (err) {
         failed++;
         // The path is the user's, not a secret, but it may name them: its number only.
@@ -140,7 +140,7 @@ export const birthdays = defineSource({
       // Up to 32 MB, as a file; only names and dates kept on disk (what a 304 or an outage reads again).
       const texts = await fetchAll(urls, { dir: ctx.cacheDir || ctx.dataDir, timeoutMs, signal: ctx.signal, log: ctx.log, profile: (ctx as { profile?: string }).profile, accept: contactsProblem, prefix: 'contacts', what: 'contacts address', maxBytes: MAX_FILE, slim: slimContacts });
       failed += urls.length - texts.length;
-      for (const text of texts) lists.push(parseBirthdays(text, { yearFromStart: o.yearFromStart }));
+      for (const text of texts) lists.push(parseBirthdays(text, { ageFromFirstYear: o.showAgeFromFirstYear }));
     }
     if (failed && failed === paths.length + urls.length && !typed.length) throw new Error(paths.length + urls.length > 1 ? 'none of the contacts could be read' : 'the contacts could not be read');
     return mergeBirthdays(lists);

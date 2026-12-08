@@ -62,7 +62,7 @@ test('birthdays: today’s big, with the age; the next ones by day, with theirs'
   // Each row: when (the dates in one form: short, as one long one doesn’t fit), the age on the right, then the name.
   assert.deepEqual(r.texts.slice(4), ['Saturday', 'turns 40', 'Ana García', 'Dec 24', 'Lena Schmidt', 'Jan 15', 'turns 48', '王芳']);
   // Without ages and with first names only (a screen others see), in Spanish, the day after.
-  const es = renderWidget(birthdaysWidget, { now: now + 86_400_000, size: { w: 320, h: 240 }, locale: 'es', sources: bOn(contacts), options: { showAge: false, firstNames: true } });
+  const es = renderWidget(birthdaysWidget, { now: now + 86_400_000, size: { w: 320, h: 240 }, locale: 'es', sources: bOn(contacts), options: { showAge: false, showSurnames: false } });
   assert.deepEqual(es.texts, ['Dentro de 3 días · sáb, 12 dic', 'Ana', 'jue, 24 dic', 'Lena']);
   // Where «cumple 40» would take too much of the row, the age alone; a long kicker a little smaller, whole.
   const tall = renderWidget(birthdaysWidget, { now, size: { w: 380, h: 440 }, locale: 'es', sources: bOn(contacts), options: { days: 60 } });

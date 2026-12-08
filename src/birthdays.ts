@@ -214,13 +214,13 @@ export function nameOfTitle(title: string): { name: string; year?: number } {
  * Birthdays out of a birthday calendar: each all-day event that repeats
  * every year (or happens once, on its own date). The year of birth is
  * Nextcloud's `X-NEXTCLOUD-BC-YEAR`, or the one in the title's brackets;
- * with `yearFromStart`, the year a yearly series starts (as calendars made
+ * with `ageFromFirstYear`, the year a yearly series starts (as calendars made
  * from contacts do; not those started the day they were typed in).
  * Nextcloud's «Contact birthdays» also holds wedding anniversaries («💍 Ana
  * García (2015)») and deaths («Death of Ana García»): only its birthdays
  * (`X-NEXTCLOUD-BC-FIELD-TYPE:BDAY`) are birthdays.
  */
-export function parseBirthdayCalendar(text: string, o: { yearFromStart?: boolean } = {}): Birthday[] {
+export function parseBirthdayCalendar(text: string, o: { ageFromFirstYear?: boolean } = {}): Birthday[] {
   const out: Birthday[] = [];
   for (const ev of components(text, 'VEVENT')) {
     if ((first(ev, 'STATUS')?.value ?? '').toUpperCase() === 'CANCELLED') continue;
@@ -235,14 +235,14 @@ export function parseBirthdayCalendar(text: string, o: { yearFromStart?: boolean
     if (!title.name) continue;
     const unknown = first(ev, 'X-NEXTCLOUD-BC-UNKNOWN-YEAR')?.value === '1';
     const ncYear = Number(first(ev, 'X-NEXTCLOUD-BC-YEAR')?.value);
-    const year = unknown ? undefined : Number.isFinite(ncYear) && ncYear > 1800 ? ncYear : (title.year ?? (yearly && o.yearFromStart ? date.year : undefined));
+    const year = unknown ? undefined : Number.isFinite(ncYear) && ncYear > 1800 ? ncYear : (title.year ?? (yearly && o.ageFromFirstYear ? date.year : undefined));
     out.push({ name: title.name, month: date.month, day: date.day, ...(year ? { year } : {}) });
   }
   return out;
 }
 
 /** Contacts or a calendar, whichever the text is; anything else, nothing. */
-export function parseBirthdays(text: string, o: { yearFromStart?: boolean } = {}): Birthday[] {
+export function parseBirthdays(text: string, o: { ageFromFirstYear?: boolean } = {}): Birthday[] {
   if (/BEGIN:VCARD/i.test(text)) return parseVcards(text);
   if (/BEGIN:VCALENDAR/i.test(text)) return parseBirthdayCalendar(text, o);
   return [];

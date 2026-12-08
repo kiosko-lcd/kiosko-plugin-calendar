@@ -64,7 +64,7 @@ export const birthdaysWidget = defineWidget({
       help: L('Birthdays further away are not shown; with none in these days, the card passes its turn.', 'Los cumpleaños más lejanos no salen; si no hay ninguno en estos días, la tarjeta pasa su turno.', 'Weiter entfernte Geburtstage werden nicht gezeigt; gibt es in diesen Tagen keinen, setzt die Karte aus.', '更远的生日不显示；这些天内没有生日时，卡片会跳过轮播。', '更遠的生日不顯示；這些天內沒有生日時，卡片會略過輪播。'),
     }),
     showAge: t.boolean({ default: true, label: L('Show the age', 'Mostrar la edad', 'Alter anzeigen', '显示岁数', '顯示歲數'), help: L('When the year of birth is known.', 'Cuando se sabe el año de nacimiento.', 'Wenn das Geburtsjahr bekannt ist.', '已知出生年份时。', '已知出生年份時。') }),
-    firstNames: t.boolean({ label: L('First names only', 'Solo el nombre de pila', 'Nur Vornamen', '只显示名字', '只顯示名字'), help: L('For a screen others see.', 'Para una pantalla que ven otros.', 'Für einen Bildschirm, den andere sehen.', '适合别人也能看到的屏幕。', '適合別人也看得到的螢幕。') }),
+    showSurnames: t.boolean({ default: true, label: L('Show surnames', 'Mostrar los apellidos', 'Nachnamen anzeigen', '显示姓氏', '顯示姓氏'), help: L('Off: first names only, for a screen others see.', 'Apagado: solo el nombre de pila, para una pantalla que ven otros.', 'Aus: nur Vornamen, für einen Bildschirm, den andere sehen.', '关闭：只显示名字，适合别人也能看到的屏幕。', '關閉：只顯示名字，適合別人也看得到的螢幕。') }),
     ...listOptions(),
   }),
   redraw: { everyMs: 15 * MIN },
@@ -81,14 +81,14 @@ export const birthdaysWidget = defineWidget({
     const sub = age(first, today);
     const hero: Hero = {
       kicker: today ? `${relativeDay(0, ctx.locale)} · ${longDate(first.date, ctx.locale)}` : `${relativeDay(first.inDays, ctx.locale)} · ${shortDate(first.date, ctx.locale)}`,
-      title: shownName(first.b, o.firstNames),
+      title: shownName(first.b, !o.showSurnames),
       ...(sub ? { sub } : {}),
       ...(today ? { note: ctx.t(B.happy) } : {}),
       tone: today ? 'today' : first.inDays <= 7 ? 'soon' : 'plain',
     };
     const rows: Row[] = up.slice(1).map((u) => {
       const side = o.showAge && u.age !== undefined ? fill(ctx.t(B.turns), { n: u.age }) : undefined;
-      return { when: whenOf(u.inDays, u.date, ctx.locale), whenShort: u.inDays <= 1 ? whenOf(u.inDays, u.date, ctx.locale) : shortDate(u.date, ctx.locale, false), dated: u.inDays >= 7, title: shownName(u.b, o.firstNames), ...(side ? { side, sideShort: String(u.age) } : {}), tone: u.inDays === 0 ? 'today' : u.inDays <= 7 ? 'soon' : 'plain' };
+      return { when: whenOf(u.inDays, u.date, ctx.locale), whenShort: u.inDays <= 1 ? whenOf(u.inDays, u.date, ctx.locale) : shortDate(u.date, ctx.locale, false), dated: u.inDays >= 7, title: shownName(u.b, !o.showSurnames), ...(side ? { side, sideShort: String(u.age) } : {}), tone: u.inDays === 0 ? 'today' : u.inDays <= 7 ? 'soon' : 'plain' };
     });
     drawDays(p, ctx.box, hero, rows, o);
   },

@@ -39,7 +39,7 @@ test('the copy kept of contacts: names and dates only, the same birthdays read a
     const text = fx(f);
     const slim = slimContacts(text);
     assert.deepEqual(parseBirthdays(slim), parseBirthdays(text), f);
-    assert.deepEqual(parseBirthdays(slim, { yearFromStart: true }), parseBirthdays(text, { yearFromStart: true }), f);
+    assert.deepEqual(parseBirthdays(slim, { ageFromFirstYear: true }), parseBirthdays(text, { ageFromFirstYear: true }), f);
     assert.ok(!/^(?:[^:\r\n]*\.)?(?:PHOTO|TEL|ADR|EMAIL|NOTE|URL)[;:]/im.test(slim), f);
   }
   // A contact with a picture of 4 MB: some 150 bytes kept, and the picture not split into properties.
@@ -135,7 +135,7 @@ test('a calendar of one’s own: yearly events, the first year as the year of bi
     'END:VCALENDAR',
   ].join('\r\n');
   assert.deepEqual(parseBirthdayCalendar(ics), [{ name: 'Luis', month: 3, day: 17 }, { name: 'Alex', month: 6, day: 1 }]);
-  assert.deepEqual(parseBirthdayCalendar(ics, { yearFromStart: true }), [{ name: 'Luis', month: 3, day: 17, year: 1990 }, { name: 'Alex', month: 6, day: 1, year: 2023 }]);
+  assert.deepEqual(parseBirthdayCalendar(ics, { ageFromFirstYear: true }), [{ name: 'Luis', month: 3, day: 17, year: 1990 }, { name: 'Alex', month: 6, day: 1, year: 2023 }]);
   assert.deepEqual(parseBirthdays('not a calendar'), []);
 });
 
