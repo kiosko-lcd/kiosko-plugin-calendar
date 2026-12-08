@@ -22,11 +22,15 @@ import { DEFAULT_IGNORE, icsUrls, loadIcal, mergeMeetings, parseMeetings, type M
 import { agendaNow, dayStart, DEFAULT_THRESHOLDS, pickNext, selectMeetings, TEXTS } from './meeting.ts';
 import { DAYS_MODES, daysOf, weekLoad } from './week.ts';
 import { drawWeek, WEEK_TEXTS } from './week-draw.ts';
+import { birthdays, holidays } from './days-source.ts';
+import { birthdaysWidget, holidaysWidget } from './days-widgets.ts';
+import { VERSION } from './version.ts';
 
 export type { Meeting };
 export { agendaNow, meetingLevel, pickNext, selectMeetings, type Level, type Thresholds } from './meeting.ts';
 export { demoMeetings, demoWeek };
 export { weekLoad, type DayLoad, type DaysMode, type WeekLoad, type WeekOptions } from './week.ts';
+export { birthdays, holidays, birthdaysWidget, holidaysWidget };
 
 const SOURCE = 'calendar/events';
 const MIN = 60_000;
@@ -351,20 +355,34 @@ export const weekLoadWidget = defineWidget({
 export default definePlugin({
   id: 'calendar',
   name: { en: 'Calendar', es: 'Calendario', de: 'Kalender', 'zh-Hant': '行事曆', 'zh-Hans': '日历' },
-  version: '0.4.1',
+  version: VERSION,
   languages: ['en', 'es', 'de', 'zh-Hant', 'zh-Hans'],
-  sdk: '^0.2.0',
-  permissions: { network: ['user'] },
+  sdk: '^0.2.12',
+  // `user`: the calendar and contacts addresses the user gives; Nager.Date for the holidays; the contacts files the user names.
+  permissions: { network: ['user', 'nagerholidays.com'], files: ['user'] },
+  resources: {
+    // Measured: 12 MB with the samples, the five widgets together, painting under 1 % of a core (kiosko plugins check --resources);
+    // a contacts file with photos is read whole (32 MB at most) when it changes, and holds more for a moment.
+    memoryMb: 20,
+    cpu: 'low',
+    note: {
+      en: 'Reading a contacts file with photos, when it changes, holds a few MB more for a moment.',
+      es: 'Leer un archivo de contactos con fotos, cuando cambia, ocupa unos MB más durante un momento.',
+      de: 'Das Lesen einer Kontaktdatei mit Fotos braucht, wenn sie sich ändert, kurz ein paar MB mehr.',
+      'zh-Hans': '联系人文件带照片时，每次变动后读取会短暂多占用几 MB。',
+      'zh-Hant': '聯絡人檔案帶照片時，每次變動後讀取會短暫多占用幾 MB。',
+    },
+  },
   description: {
-    en: 'Meetings from published ICS calendars (Outlook/Teams, Google…): a countdown to the next one, the agenda of the next days and how full your week is.',
-    es: 'Reuniones de calendarios ICS publicados (Outlook/Teams, Google…): una cuenta atrás hasta la siguiente, la agenda de los próximos días y lo llena que está tu semana.',
-    de: 'Termine aus veröffentlichten ICS-Kalendern (Outlook/Teams, Google…): ein Countdown bis zum nächsten, die Agenda der nächsten Tage und wie voll deine Woche ist.',
-    'zh-Hant': '來自已發布 ICS 行事曆（Outlook/Teams、Google…）的會議：下一場的倒數、接下來幾天的行程，以及你這週有多滿。',
-    'zh-Hans': '来自已发布 ICS 日历（Outlook/Teams、Google…）的会议：下一场的倒计时、接下来几天的日程，以及你这周有多满。',
+    en: 'Meetings from published ICS calendars (Outlook/Teams, Google…): a countdown to the next one, the agenda of the next days and how full your week is. And the days that aren’t meetings: the next birthdays with their age, and your country’s holidays and bridges.',
+    es: 'Reuniones de calendarios ICS publicados (Outlook/Teams, Google…): una cuenta atrás hasta la siguiente, la agenda de los próximos días y lo llena que está tu semana. Y los días que no son reuniones: los próximos cumpleaños con su edad, y los festivos y puentes de tu país.',
+    de: 'Termine aus veröffentlichten ICS-Kalendern (Outlook/Teams, Google…): ein Countdown bis zum nächsten, die Agenda der nächsten Tage und wie voll deine Woche ist. Und die Tage, die keine Termine sind: die nächsten Geburtstage mit Alter und die Feiertage und Brückentage deines Landes.',
+    'zh-Hant': '來自已發布 ICS 行事曆（Outlook/Teams、Google…）的會議：下一場的倒數、接下來幾天的行程，以及你這週有多滿。還有會議以外的日子：即將到來的生日與歲數，以及你所在國家的節假日和連假。',
+    'zh-Hans': '来自已发布 ICS 日历（Outlook/Teams、Google…）的会议：下一场的倒计时、接下来几天的日程，以及你这周有多满。还有会议以外的日子：即将到来的生日与岁数，以及你所在国家的节假日和拼假机会。',
   },
   author: 'Kiosko',
   license: 'MIT',
   icon: 'calendar',
-  sources: [events],
-  widgets: [next, agenda, weekLoadWidget],
+  sources: [events, birthdays, holidays],
+  widgets: [next, agenda, weekLoadWidget, birthdaysWidget, holidaysWidget],
 });

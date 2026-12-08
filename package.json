@@ -1,7 +1,7 @@
 {
   "name": "kiosko-plugin-calendar",
-  "version": "0.4.1",
-  "description": "Meetings from published ICS calendars (Outlook/Teams, Google, iCloud…) as a shared source, a big countdown to the next one, the agenda of the next days and how full your week is.",
+  "version": "0.5.0",
+  "description": "Meetings from published ICS calendars (Outlook/Teams, Google, iCloud…) as a shared source, a big countdown to the next one, the agenda of the next days and how full your week is; and the next birthdays with their age, and your country's public holidays and bridges.",
   "type": "module",
   "license": "MIT",
   "author": "Loksly <info@kioskolcd.dev> (https://kioskolcd.dev)",
@@ -29,7 +29,7 @@
   "kiosko": {
     "plugin": "./dist/index.js",
     "id": "calendar",
-    "sdk": "^0.2.0",
+    "sdk": "^0.2.12",
     "languages": [
       "en",
       "es",
@@ -44,7 +44,8 @@
     "docs",
     "kiosko-manifest.json",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "NOTICE"
   ],
   "engines": {
     "node": ">=22.18"
@@ -56,10 +57,10 @@
     "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
-    "@kiosko/sdk": "^0.2.0"
+    "@kiosko/sdk": "^0.2.12"
   },
   "devDependencies": {
-    "@kiosko/sdk": "^0.2.1",
+    "@kiosko/sdk": "^0.2.12",
     "@loksly/lcd-canvas-kit": "^0.2.0",
     "@napi-rs/canvas": "^1.0.10",
     "@types/node": "^24.0.0",

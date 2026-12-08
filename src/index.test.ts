@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -9,6 +9,7 @@ import { createBaseContext, defaultsOf, errorMessage, validate, DEFAULT_WORKDAY 
 import plugin, { agenda, events, next, type Meeting } from './index.ts';
 import { agendaDays } from './draw.ts';
 import { loadIcal } from './ics.ts';
+import { AGENT, VERSION } from './version.ts';
 
 const SOURCE = 'calendar/events';
 const MIN = 60_000;
@@ -18,9 +19,10 @@ const state = <O>(options: O, list: Meeting[] | undefined, now: number) => ({ op
 
 test('plugin: ids and the source every widget reads', () => {
   assert.equal(plugin.id, 'calendar');
-  assert.deepEqual(plugin.sources?.map((s) => s.id), ['events']);
-  assert.deepEqual(plugin.widgets?.map((w) => w.id), ['next', 'agenda', 'week-load']);
-  for (const w of plugin.widgets ?? []) assert.deepEqual(w.sources, [SOURCE]);
+  assert.deepEqual(plugin.sources?.map((s) => s.id), ['events', 'birthdays', 'holidays']);
+  assert.deepEqual(plugin.widgets?.map((w) => w.id), ['next', 'agenda', 'week-load', 'birthdays', 'holidays']);
+  const meetings = (plugin.widgets ?? []).filter((w) => ['next', 'agenda', 'week-load'].includes(w.id));
+  for (const w of meetings) assert.deepEqual(w.sources, [SOURCE]);
 });
 
 test('agenda: the meeting under way keeps the tile only right after it starts', () => {
@@ -53,7 +55,7 @@ test('next: urgent from the alert threshold until the end; idle beyond the grey 
 
 test('demos: every widget brings its own meetings, relative to now', () => {
   const now = Date.parse('2026-11-05T10:42:00');
-  for (const w of plugin.widgets ?? []) {
+  for (const w of (plugin.widgets ?? []).filter((x) => x.sources?.includes(SOURCE))) {
     const d = w.demo!({ options: defaultsOf(w.options!), now, locale: 'es' });
     const list = d.sources?.[SOURCE] as Meeting[];
     assert.ok(Array.isArray(list) && list.length >= 3, w.id);
@@ -179,4 +181,15 @@ test('agenda day headers: "Friday 20" in en/es, month and day the CJK way', asyn
   assert.equal(dayDate(fri, 'zh-Hans'), '11月20日 星期五');
   assert.equal(dayDate(fri, 'ja'), '11月20日 金曜日');
   assert.equal(dayDate(fri, 'ko'), '11월 20일 금요일');
+});
+
+test('plugin: one version everywhere, and exactly the permissions it uses', () => {
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
+  const manifest = JSON.parse(readFileSync(new URL('../kiosko-manifest.json', import.meta.url), 'utf8')) as { version: string };
+  assert.equal(plugin.version, VERSION);
+  assert.equal(pkg.version, VERSION);
+  assert.equal(manifest.version, VERSION);
+  assert.equal(AGENT, `kiosko-plugin-calendar/${VERSION}`);
+  // The addresses and files the user gives; Nager.Date for the holidays.
+  assert.deepEqual(plugin.permissions, { network: ['user', 'nagerholidays.com'], files: ['user'] });
 });

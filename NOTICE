@@ -1,0 +1,28 @@
+kiosko-plugin-calendar
+Copyright (c) 2026 Loksly. MIT licence (see LICENSE).
+
+Bundled code
+  ical.js (https://github.com/kewisch/ical.js), Mozilla Public License 2.0,
+  reads the meeting calendars; it is bundled in dist/index.js unchanged.
+
+Public holidays (calendar/holidays)
+  From Nager.Date (https://nagerholidays.com), its public API v4, no key:
+  each country and year asked at most once a week and kept on disk. Its
+  terms (https://nagerholidays.com/legal/termsofservice) allow the API for
+  private or non-profit projects; for commercial use they ask for an active
+  sponsorship (https://github.com/sponsors/nager). Nager.Date is open source
+  under the MIT licence (https://github.com/nager/Nager.Date). Kiosko and
+  this plugin are not affiliated with Nager.Date.
+
+Recorded answers and test files (src/fixtures, not shipped)
+  nager-*.json are Nager.Date's answers recorded on 7 December 2026:
+  holidays of Spain (2026, 2027), Germany, China, Hong Kong and the United
+  States (2026), the list of countries, and Spain's long weekends of 2026
+  from its API v3, to check the bridges against.
+  nextcloud-*.{ics,vcf} were exported from a throwaway Nextcloud 34 with
+  fictitious contacts: its «Contact birthdays» calendar and address book.
+  ezvcard-john-doe-*.vcf are the vCards of Gmail, Outlook, Evolution, an
+  iPhone and an Android phone that ez-vcard keeps as test data
+  (https://github.com/mangstadt/ez-vcard), for a fictitious «John Doe»;
+  Copyright (c) 2012-2026 Michael Angstadt, BSD 2-Clause licence, in
+  ezvcard-LICENSE.txt.

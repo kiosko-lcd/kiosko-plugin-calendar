@@ -9,20 +9,20 @@
     "zh-Hant": "行事曆",
     "zh-Hans": "日历"
   },
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": {
-    "en": "Meetings from published ICS calendars (Outlook/Teams, Google…): a countdown to the next one, the agenda of the next days and how full your week is.",
-    "es": "Reuniones de calendarios ICS publicados (Outlook/Teams, Google…): una cuenta atrás hasta la siguiente, la agenda de los próximos días y lo llena que está tu semana.",
-    "de": "Termine aus veröffentlichten ICS-Kalendern (Outlook/Teams, Google…): ein Countdown bis zum nächsten, die Agenda der nächsten Tage und wie voll deine Woche ist.",
-    "zh-Hant": "來自已發布 ICS 行事曆（Outlook/Teams、Google…）的會議：下一場的倒數、接下來幾天的行程，以及你這週有多滿。",
-    "zh-Hans": "来自已发布 ICS 日历（Outlook/Teams、Google…）的会议：下一场的倒计时、接下来几天的日程，以及你这周有多满。"
+    "en": "Meetings from published ICS calendars (Outlook/Teams, Google…): a countdown to the next one, the agenda of the next days and how full your week is. And the days that aren’t meetings: the next birthdays with their age, and your country’s holidays and bridges.",
+    "es": "Reuniones de calendarios ICS publicados (Outlook/Teams, Google…): una cuenta atrás hasta la siguiente, la agenda de los próximos días y lo llena que está tu semana. Y los días que no son reuniones: los próximos cumpleaños con su edad, y los festivos y puentes de tu país.",
+    "de": "Termine aus veröffentlichten ICS-Kalendern (Outlook/Teams, Google…): ein Countdown bis zum nächsten, die Agenda der nächsten Tage und wie voll deine Woche ist. Und die Tage, die keine Termine sind: die nächsten Geburtstage mit Alter und die Feiertage und Brückentage deines Landes.",
+    "zh-Hant": "來自已發布 ICS 行事曆（Outlook/Teams、Google…）的會議：下一場的倒數、接下來幾天的行程，以及你這週有多滿。還有會議以外的日子：即將到來的生日與歲數，以及你所在國家的節假日和連假。",
+    "zh-Hans": "来自已发布 ICS 日历（Outlook/Teams、Google…）的会议：下一场的倒计时、接下来几天的日程，以及你这周有多满。还有会议以外的日子：即将到来的生日与岁数，以及你所在国家的节假日和拼假机会。"
   },
   "author": "Kiosko",
   "license": "MIT",
   "homepage": "https://github.com/kiosko-lcd/kiosko-plugin-calendar#readme",
   "repository": "https://github.com/kiosko-lcd/kiosko-plugin-calendar.git",
   "icon": "calendar",
-  "sdk": "^0.2.0",
+  "sdk": "^0.2.12",
   "platforms": [
     "linux",
     "darwin",
@@ -50,16 +50,49 @@
     "week",
     "semana",
     "focus",
-    "deep work"
+    "deep work",
+    "birthday",
+    "cumpleaños",
+    "geburtstag",
+    "contacts",
+    "vcard",
+    "family",
+    "familia",
+    "holiday",
+    "festivo",
+    "feiertag",
+    "bridge",
+    "puente",
+    "brückentag",
+    "long weekend",
+    "nager"
   ],
   "permissions": {
     "network": [
+      "user",
+      "nagerholidays.com"
+    ],
+    "files": [
       "user"
     ]
   },
   "riskyOptions": [
     {
       "path": "calendar/events: urls",
+      "risk": [
+        "network"
+      ],
+      "secret": true
+    },
+    {
+      "path": "calendar/birthdays: files",
+      "risk": [
+        "path"
+      ],
+      "secret": false
+    },
+    {
+      "path": "calendar/birthdays: addresses",
       "risk": [
         "network"
       ],
@@ -841,6 +874,331 @@
       "screenshot": "docs/week-load.png",
       "animated": false,
       "urgent": false
+    },
+    {
+      "type": "calendar/birthdays",
+      "name": {
+        "en": "Birthdays",
+        "es": "Cumpleaños",
+        "de": "Geburtstage",
+        "zh-Hans": "生日",
+        "zh-Hant": "生日"
+      },
+      "description": {
+        "en": "The next birthdays and the age each one turns, from your contacts or a birthday calendar: today’s big and in green. Out of the rotation while there are none coming.",
+        "es": "Los próximos cumpleaños y los años que cumple cada uno, de tus contactos o de un calendario de cumpleaños: los de hoy en grande y en verde. Fuera de la rotación mientras no haya ninguno cerca.",
+        "de": "Die nächsten Geburtstage und das Alter, das jeder wird, aus deinen Kontakten oder einem Geburtstagskalender: die von heute groß und in Grün. Aus der Rotation, solange keiner ansteht.",
+        "zh-Hans": "即将到来的生日和每人将满的岁数，来自联系人或生日日历：今天的生日以绿色大字显示。近期没有生日时不参与轮播。",
+        "zh-Hant": "即將到來的生日和每人將滿的歲數，來自聯絡人或生日行事曆：今天的生日以綠色大字顯示。近期沒有生日時不參與輪播。"
+      },
+      "icon": "cake",
+      "category": "time",
+      "tags": [
+        "birthday",
+        "cumpleaños",
+        "geburtstag",
+        "contacts",
+        "vcard",
+        "family",
+        "familia"
+      ],
+      "size": {
+        "min": {
+          "w": 160,
+          "h": 90
+        },
+        "preferred": {
+          "w": 400,
+          "h": 260
+        }
+      },
+      "chrome": "card",
+      "sources": [
+        "calendar/birthdays"
+      ],
+      "options": {
+        "default": {
+          "days": 30,
+          "showAge": true,
+          "showSurnames": true,
+          "rows": 0
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "days": {
+            "title": "Days ahead",
+            "description": "Birthdays further away are not shown; with none in these days, the card passes its turn.",
+            "default": 30,
+            "x-ui": {
+              "label": {
+                "en": "Days ahead",
+                "es": "Días por delante",
+                "de": "Tage im Voraus",
+                "zh-Hans": "往后天数",
+                "zh-Hant": "往後天數"
+              },
+              "help": {
+                "en": "Birthdays further away are not shown; with none in these days, the card passes its turn.",
+                "es": "Los cumpleaños más lejanos no salen; si no hay ninguno en estos días, la tarjeta pasa su turno.",
+                "de": "Weiter entfernte Geburtstage werden nicht gezeigt; gibt es in diesen Tagen keinen, setzt die Karte aus.",
+                "zh-Hans": "更远的生日不显示；这些天内没有生日时，卡片会跳过轮播。",
+                "zh-Hant": "更遠的生日不顯示；這些天內沒有生日時，卡片會略過輪播。"
+              }
+            },
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 366
+          },
+          "showAge": {
+            "title": "Show the age",
+            "description": "When the year of birth is known.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Show the age",
+                "es": "Mostrar la edad",
+                "de": "Alter anzeigen",
+                "zh-Hans": "显示岁数",
+                "zh-Hant": "顯示歲數"
+              },
+              "help": {
+                "en": "When the year of birth is known.",
+                "es": "Cuando se sabe el año de nacimiento.",
+                "de": "Wenn das Geburtsjahr bekannt ist.",
+                "zh-Hans": "已知出生年份时。",
+                "zh-Hant": "已知出生年份時。"
+              }
+            },
+            "type": "boolean"
+          },
+          "showSurnames": {
+            "title": "Show surnames",
+            "description": "Off: first names only, for a screen others see.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Show surnames",
+                "es": "Mostrar los apellidos",
+                "de": "Nachnamen anzeigen",
+                "zh-Hans": "显示姓氏",
+                "zh-Hant": "顯示姓氏"
+              },
+              "help": {
+                "en": "Off: first names only, for a screen others see.",
+                "es": "Apagado: solo el nombre de pila, para una pantalla que ven otros.",
+                "de": "Aus: nur Vornamen, für einen Bildschirm, den andere sehen.",
+                "zh-Hans": "关闭：只显示名字，适合别人也能看到的屏幕。",
+                "zh-Hant": "關閉：只顯示名字，適合別人也看得到的螢幕。"
+              }
+            },
+            "type": "boolean"
+          },
+          "rows": {
+            "title": "Rows",
+            "description": "0 = as many as fit. A number shows that many, in rows of a readable size (fewer when the tile is too small for them); the rest are counted in \"+N more\".",
+            "default": 0,
+            "x-ui": {
+              "label": {
+                "en": "Rows",
+                "es": "Filas",
+                "de": "Zeilen",
+                "zh-Hant": "列數",
+                "zh-Hans": "行数"
+              },
+              "help": {
+                "en": "0 = as many as fit. A number shows that many, in rows of a readable size (fewer when the tile is too small for them); the rest are counted in \"+N more\".",
+                "es": "0 = las que quepan. Con un número se ven esas, en filas de un tamaño legible (menos si la tesela no da para ellas); el resto se cuenta en «+N más».",
+                "de": "0 = so viele, wie passen. Eine Zahl zeigt so viele, in Zeilen lesbarer Größe (weniger, wenn die Kachel dafür zu klein ist); der Rest wird als „+N weitere“ gezählt.",
+                "zh-Hant": "0 = 盡量放滿。填數字則顯示該數量，並以易讀的大小排列（方格太小時會減少）；其餘的計入「還有 N 個」。",
+                "zh-Hans": "0 = 尽量放满。填数字则显示该数量，并以易读的大小排列（格子太小时会减少）；其余的计入“还有 N 个”。"
+              }
+            },
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30
+          }
+        }
+      },
+      "screenshot": "docs/birthdays.png",
+      "animated": false,
+      "urgent": false
+    },
+    {
+      "type": "calendar/holidays",
+      "name": {
+        "en": "Holidays",
+        "es": "Festivos",
+        "de": "Feiertage",
+        "zh-Hans": "节假日",
+        "zh-Hant": "節假日"
+      },
+      "description": {
+        "en": "The next public holiday of your country and region, how long until it, the next bridge (the working day that, taken off, makes a long weekend) and the holidays after it. From Nager.Date.",
+        "es": "El próximo festivo de tu país y tu región, cuánto falta, el próximo puente (el día laborable que, si lo pides, hace un fin de semana largo) y los festivos siguientes. De Nager.Date.",
+        "de": "Der nächste Feiertag deines Landes und deiner Region, wie lange es noch dauert, der nächste Brückentag (der Arbeitstag, der freigenommen ein langes Wochenende ergibt) und die Feiertage danach. Von Nager.Date.",
+        "zh-Hans": "你所在国家和地区的下一个节假日、距今还有多久、下一个拼假机会（请一天假就能连休的工作日），以及之后的节假日。数据来自 Nager.Date。",
+        "zh-Hant": "你所在國家和地區的下一個節假日、距今還有多久、下一個連假機會（請一天假就能連休的工作日），以及之後的節假日。資料來自 Nager.Date。"
+      },
+      "icon": "calendar-heart",
+      "category": "time",
+      "tags": [
+        "holiday",
+        "festivo",
+        "feiertag",
+        "bridge",
+        "puente",
+        "brückentag",
+        "long weekend",
+        "nager"
+      ],
+      "size": {
+        "min": {
+          "w": 160,
+          "h": 90
+        },
+        "preferred": {
+          "w": 400,
+          "h": 260
+        }
+      },
+      "chrome": "card",
+      "sources": [
+        "calendar/holidays"
+      ],
+      "options": {
+        "default": {
+          "days": 120,
+          "showBridges": true,
+          "bridgeDays": 1,
+          "showOwn": true,
+          "rows": 0
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "days": {
+            "title": "Days ahead",
+            "description": "With no holiday in these days, the card passes its turn.",
+            "default": 120,
+            "x-ui": {
+              "label": {
+                "en": "Days ahead",
+                "es": "Días por delante",
+                "de": "Tage im Voraus",
+                "zh-Hans": "往后天数",
+                "zh-Hant": "往後天數"
+              },
+              "help": {
+                "en": "With no holiday in these days, the card passes its turn.",
+                "es": "Si no hay festivos en estos días, la tarjeta pasa su turno.",
+                "de": "Gibt es in diesen Tagen keinen Feiertag, setzt die Karte aus.",
+                "zh-Hans": "这些天内没有节假日时，卡片会跳过轮播。",
+                "zh-Hant": "這些天內沒有節假日時，卡片會略過輪播。"
+              }
+            },
+            "type": "integer",
+            "minimum": 7,
+            "maximum": 365
+          },
+          "showBridges": {
+            "title": "Show the next bridge",
+            "description": "By your working days in Settings → Work hours.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Show the next bridge",
+                "es": "Mostrar el próximo puente",
+                "de": "Nächsten Brückentag zeigen",
+                "zh-Hans": "显示下一个拼假机会",
+                "zh-Hant": "顯示下一個連假機會"
+              },
+              "help": {
+                "en": "By your working days in Settings → Work hours.",
+                "es": "Según tus días laborables de Ajustes → Jornada.",
+                "de": "Nach deinen Arbeitstagen in Einstellungen → Arbeitszeit.",
+                "zh-Hans": "依据“设置 → 工作时间”中的工作日。",
+                "zh-Hant": "依據「設定 → 工作時間」中的工作日。"
+              }
+            },
+            "type": "boolean"
+          },
+          "bridgeDays": {
+            "title": "Days to take, at most",
+            "description": "1: a bridge; 2: also two working days between holidays and the weekend.",
+            "default": 1,
+            "x-ui": {
+              "label": {
+                "en": "Days to take, at most",
+                "es": "Días que pedir, como mucho",
+                "de": "Höchstens freizunehmende Tage",
+                "zh-Hans": "最多请假天数",
+                "zh-Hant": "最多請假天數"
+              },
+              "help": {
+                "en": "1: a bridge; 2: also two working days between holidays and the weekend.",
+                "es": "1: un puente; 2: también dos días laborables entre festivos y el fin de semana.",
+                "de": "1: ein Brückentag; 2: auch zwei Arbeitstage zwischen Feiertagen und Wochenende.",
+                "zh-Hans": "1：请一天；2：也包括节假日与周末之间的两个工作日。",
+                "zh-Hant": "1：請一天；2：也包括節假日與週末之間的兩個工作日。"
+              },
+              "advanced": true
+            },
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2
+          },
+          "showOwn": {
+            "title": "Include your days off",
+            "description": "Those in Settings → Work hours (local holidays, say).",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Include your days off",
+                "es": "Incluir tus días libres",
+                "de": "Deine freien Tage einbeziehen",
+                "zh-Hans": "包含你的休息日",
+                "zh-Hant": "包含你的休假日"
+              },
+              "help": {
+                "en": "Those in Settings → Work hours (local holidays, say).",
+                "es": "Los de Ajustes → Jornada (los festivos locales, por ejemplo).",
+                "de": "Die aus Einstellungen → Arbeitszeit (etwa örtliche Feiertage).",
+                "zh-Hans": "即“设置 → 工作时间”中的日期（例如地方节假日）。",
+                "zh-Hant": "即「設定 → 工作時間」中的日期（例如地方節假日）。"
+              }
+            },
+            "type": "boolean"
+          },
+          "rows": {
+            "title": "Rows",
+            "description": "0 = as many as fit. A number shows that many, in rows of a readable size (fewer when the tile is too small for them); the rest are counted in \"+N more\".",
+            "default": 0,
+            "x-ui": {
+              "label": {
+                "en": "Rows",
+                "es": "Filas",
+                "de": "Zeilen",
+                "zh-Hant": "列數",
+                "zh-Hans": "行数"
+              },
+              "help": {
+                "en": "0 = as many as fit. A number shows that many, in rows of a readable size (fewer when the tile is too small for them); the rest are counted in \"+N more\".",
+                "es": "0 = las que quepan. Con un número se ven esas, en filas de un tamaño legible (menos si la tesela no da para ellas); el resto se cuenta en «+N más».",
+                "de": "0 = so viele, wie passen. Eine Zahl zeigt so viele, in Zeilen lesbarer Größe (weniger, wenn die Kachel dafür zu klein ist); der Rest wird als „+N weitere“ gezählt.",
+                "zh-Hant": "0 = 盡量放滿。填數字則顯示該數量，並以易讀的大小排列（方格太小時會減少）；其餘的計入「還有 N 個」。",
+                "zh-Hans": "0 = 尽量放满。填数字则显示该数量，并以易读的大小排列（格子太小时会减少）；其余的计入“还有 N 个”。"
+              }
+            },
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30
+          }
+        }
+      },
+      "screenshot": "docs/holidays.png",
+      "animated": false,
+      "urgent": false
     }
   ],
   "sources": [
@@ -1006,6 +1364,378 @@
           }
         }
       }
+    },
+    {
+      "type": "calendar/birthdays",
+      "name": {
+        "en": "Birthdays",
+        "es": "Cumpleaños",
+        "de": "Geburtstage",
+        "zh-Hans": "生日",
+        "zh-Hant": "生日"
+      },
+      "description": {
+        "en": "Birthdays from your contacts (a vCard file or address: Google Contacts, iCloud, Outlook, Nextcloud, your phone), from a birthday calendar (ICS) or typed in, with the year of birth when known.",
+        "es": "Los cumpleaños de tus contactos (un fichero o una dirección vCard: Google Contactos, iCloud, Outlook, Nextcloud, tu móvil), de un calendario de cumpleaños (ICS) o escritos a mano, con el año de nacimiento si se sabe.",
+        "de": "Geburtstage aus deinen Kontakten (eine vCard-Datei oder -Adresse: Google Kontakte, iCloud, Outlook, Nextcloud, dein Handy), aus einem Geburtstagskalender (ICS) oder von Hand eingetragen, mit Geburtsjahr, wenn bekannt.",
+        "zh-Hans": "来自联系人（vCard 文件或网址：Google 通讯录、iCloud、Outlook、Nextcloud、手机导出）、生日日历（ICS）或手动输入的生日，已知出生年份时一并显示。",
+        "zh-Hant": "來自聯絡人（vCard 檔案或網址：Google 聯絡人、iCloud、Outlook、Nextcloud、手機匯出）、生日行事曆（ICS）或手動輸入的生日，已知出生年份時一併顯示。"
+      },
+      "polled": true,
+      "intervalMs": 21600000,
+      "profiles": true,
+      "options": {
+        "default": {
+          "files": [],
+          "addresses": [],
+          "people": {},
+          "showAgeFromFirstYear": true
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "files": {
+            "title": "Contacts or calendar files",
+            "description": "A .vcf exported from Google Contacts, iCloud, Outlook or your phone, or an .ics. Read again only when it changes.",
+            "default": [],
+            "x-ui": {
+              "label": {
+                "en": "Contacts or calendar files",
+                "es": "Ficheros de contactos o de calendario",
+                "de": "Kontakt- oder Kalenderdateien",
+                "zh-Hans": "联系人或日历文件",
+                "zh-Hant": "聯絡人或行事曆檔案"
+              },
+              "help": {
+                "en": "A .vcf exported from Google Contacts, iCloud, Outlook or your phone, or an .ics. Read again only when it changes.",
+                "es": "Un .vcf exportado de Google Contactos, iCloud, Outlook o tu móvil, o un .ics. Se vuelve a leer solo si cambia.",
+                "de": "Eine aus Google Kontakte, iCloud, Outlook oder deinem Handy exportierte .vcf oder eine .ics. Wird nur bei Änderungen neu gelesen.",
+                "zh-Hans": "从 Google 通讯录、iCloud、Outlook 或手机导出的 .vcf，或 .ics 文件。只有文件变化时才会重新读取。",
+                "zh-Hant": "從 Google 聯絡人、iCloud、Outlook 或手機匯出的 .vcf，或 .ics 檔案。只有檔案變更時才會重新讀取。"
+              }
+            },
+            "type": "array",
+            "items": {
+              "title": "File",
+              "default": "",
+              "x-ui": {
+                "label": {
+                  "en": "File",
+                  "es": "Fichero",
+                  "de": "Datei",
+                  "zh-Hans": "文件",
+                  "zh-Hant": "檔案"
+                },
+                "placeholder": "~/contacts.vcf",
+                "format": "path"
+              },
+              "x-risk": "path",
+              "type": "string"
+            },
+            "maxItems": 10
+          },
+          "addresses": {
+            "title": "Contacts or calendar addresses",
+            "description": "A vCard or ICS address, such as Nextcloud’s export (https://user:app-password@…/contacts?export) or a published birthday calendar. Anyone with it reads your contacts: treat it like a password.",
+            "default": [],
+            "x-ui": {
+              "label": {
+                "en": "Contacts or calendar addresses",
+                "es": "Direcciones de contactos o de calendario",
+                "de": "Kontakt- oder Kalenderadressen",
+                "zh-Hans": "联系人或日历网址",
+                "zh-Hant": "聯絡人或行事曆網址"
+              },
+              "help": {
+                "en": "A vCard or ICS address, such as Nextcloud’s export (https://user:app-password@…/contacts?export) or a published birthday calendar. Anyone with it reads your contacts: treat it like a password.",
+                "es": "Una dirección vCard o ICS, como la exportación de Nextcloud (https://usuario:contraseña-de-aplicación@…/contacts?export) o un calendario de cumpleaños publicado. Quien la tenga lee tus contactos: trátala como una contraseña.",
+                "de": "Eine vCard- oder ICS-Adresse, etwa der Export von Nextcloud (https://benutzer:app-passwort@…/contacts?export) oder ein veröffentlichter Geburtstagskalender. Wer sie hat, liest deine Kontakte: Behandle sie wie ein Passwort.",
+                "zh-Hans": "vCard 或 ICS 网址，例如 Nextcloud 的导出地址（https://用户:应用密码@…/contacts?export）或已发布的生日日历。任何人拿到它都能读取你的联系人：请像密码一样保管。",
+                "zh-Hant": "vCard 或 ICS 網址，例如 Nextcloud 的匯出網址（https://使用者:應用程式密碼@…/contacts?export）或已發布的生日行事曆。任何人拿到它都能讀取你的聯絡人：請像密碼一樣保管。"
+              }
+            },
+            "type": "array",
+            "items": {
+              "title": "Address",
+              "description": "Secret: leave it empty (or a placeholder such as \"<token>\"). Kiosko keeps the value it already has, or asks for it in the editor.",
+              "default": "",
+              "x-ui": {
+                "label": {
+                  "en": "Address",
+                  "es": "Dirección",
+                  "de": "Adresse",
+                  "zh-Hans": "网址",
+                  "zh-Hant": "網址"
+                },
+                "secret": true,
+                "placeholder": "https://…/contacts?export",
+                "format": "url"
+              },
+              "x-secret": true,
+              "x-risk": "network",
+              "type": "string"
+            },
+            "maxItems": 10
+          },
+          "people": {
+            "title": "Birthdays typed in",
+            "description": "1985-04-12, or 04-12 without the year.",
+            "default": {},
+            "x-ui": {
+              "label": {
+                "en": "Birthdays typed in",
+                "es": "Cumpleaños escritos a mano",
+                "de": "Von Hand eingetragene Geburtstage",
+                "zh-Hans": "手动输入的生日",
+                "zh-Hant": "手動輸入的生日"
+              },
+              "help": {
+                "en": "1985-04-12, or 04-12 without the year.",
+                "es": "1985-04-12, o 04-12 sin el año.",
+                "de": "1985-04-12 oder 04-12 ohne Jahr.",
+                "zh-Hans": "1985-04-12，或不含年份的 04-12。",
+                "zh-Hant": "1985-04-12，或不含年份的 04-12。"
+              }
+            },
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "showAgeFromFirstYear": {
+            "title": "Calendars: the first year is the year of birth",
+            "description": "For yearly events that start on the day of birth, as calendars made from contacts do. Turn it off if yours started the year you typed them in.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Calendars: the first year is the year of birth",
+                "es": "Calendarios: el primer año es el de nacimiento",
+                "de": "Kalender: Das erste Jahr ist das Geburtsjahr",
+                "zh-Hans": "日历：第一年即出生年份",
+                "zh-Hant": "行事曆：第一年即出生年份"
+              },
+              "help": {
+                "en": "For yearly events that start on the day of birth, as calendars made from contacts do. Turn it off if yours started the year you typed them in.",
+                "es": "Para eventos anuales que empiezan el día del nacimiento, como los calendarios hechos a partir de contactos. Apágalo si los tuyos empiezan el año en que los apuntaste.",
+                "de": "Für jährliche Termine, die am Tag der Geburt beginnen, wie bei aus Kontakten erstellten Kalendern. Schalte es aus, wenn deine in dem Jahr beginnen, in dem du sie eingetragen hast.",
+                "zh-Hans": "适用于从出生当天开始的每年重复事件，例如由联系人生成的日历。如果你的事件从录入当年开始，请关闭。",
+                "zh-Hant": "適用於從出生當天開始的每年重複活動，例如由聯絡人產生的行事曆。如果你的活動從輸入當年開始，請關閉。"
+              },
+              "advanced": true
+            },
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "type": "calendar/holidays",
+      "name": {
+        "en": "Public holidays",
+        "es": "Festivos",
+        "de": "Feiertage",
+        "zh-Hans": "节假日",
+        "zh-Hant": "節假日"
+      },
+      "description": {
+        "en": "Your country’s and your region’s public holidays, this year’s and the next’s, from Nager.Date (no key; free for private and non-profit use). Names in English, unless you give them your own.",
+        "es": "Los festivos de tu país y de tu región, de este año y del siguiente, de Nager.Date (sin clave; gratis para uso privado y sin ánimo de lucro). Los nombres vienen en inglés, salvo que les pongas los tuyos.",
+        "de": "Die Feiertage deines Landes und deiner Region, dieses und nächstes Jahr, von Nager.Date (kein Schlüssel; kostenlos für private und gemeinnützige Nutzung). Die Namen kommen auf Englisch, außer du gibst ihnen eigene.",
+        "zh-Hans": "你所在国家和地区今年及明年的节假日，来自 Nager.Date（无需密钥；个人和非营利用途免费）。名称为英文，除非你自己命名。",
+        "zh-Hant": "你所在國家和地區今年及明年的節假日，來自 Nager.Date（不需金鑰；個人和非營利用途免費）。名稱為英文，除非你自行命名。"
+      },
+      "polled": true,
+      "intervalMs": 21600000,
+      "profiles": true,
+      "options": {
+        "default": {
+          "country": "",
+          "region": "",
+          "types": [
+            "Public"
+          ],
+          "names": {}
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "country": {
+            "title": "Country",
+            "description": "Its two-letter code (ES, DE, US…). Empty: the one of Kiosko’s language, if it names one (es-ES).",
+            "default": "",
+            "x-ui": {
+              "label": {
+                "en": "Country",
+                "es": "País",
+                "de": "Land",
+                "zh-Hans": "国家/地区",
+                "zh-Hant": "國家/地區"
+              },
+              "help": {
+                "en": "Its two-letter code (ES, DE, US…). Empty: the one of Kiosko’s language, if it names one (es-ES).",
+                "es": "Su código de dos letras (ES, DE, US…). Vacío: el del idioma de Kiosko, si lo indica (es-ES).",
+                "de": "Sein Code aus zwei Buchstaben (ES, DE, US…). Leer: das der Sprache von Kiosko, falls sie eines nennt (de-DE).",
+                "zh-Hans": "两个字母的代码（CN、HK、US…）。留空：使用 Kiosko 语言中的地区（如有）。",
+                "zh-Hant": "兩個字母的代碼（HK、US、JP…）。留空：使用 Kiosko 語言中的地區（如有）。"
+              },
+              "placeholder": "ES",
+              "choices": {
+                "source": "calendar/holidays",
+                "list": "countries"
+              }
+            },
+            "type": "string"
+          },
+          "region": {
+            "title": "Region",
+            "description": "Its ISO 3166-2 code, for the regional holidays: ES-MD (Madrid), DE-BY (Bavaria), US-CA… Empty: national ones only. Local holidays: add them in Settings → Work hours.",
+            "default": "",
+            "x-ui": {
+              "label": {
+                "en": "Region",
+                "es": "Región",
+                "de": "Region",
+                "zh-Hans": "地区",
+                "zh-Hant": "地區"
+              },
+              "help": {
+                "en": "Its ISO 3166-2 code, for the regional holidays: ES-MD (Madrid), DE-BY (Bavaria), US-CA… Empty: national ones only. Local holidays: add them in Settings → Work hours.",
+                "es": "Su código ISO 3166-2, para los festivos regionales: ES-MD (Madrid), ES-CT (Cataluña), DE-BY (Baviera)… Vacío: solo los nacionales. Los locales, añádelos en Ajustes → Jornada.",
+                "de": "Ihr ISO-3166-2-Code, für die regionalen Feiertage: DE-BY (Bayern), DE-NW (Nordrhein-Westfalen), ES-MD… Leer: nur die bundesweiten. Örtliche Feiertage: in Einstellungen → Arbeitszeit eintragen.",
+                "zh-Hans": "用于地区节假日的 ISO 3166-2 代码：ES-MD（马德里）、DE-BY（巴伐利亚）、US-CA…… 留空：仅全国性节假日。地方性节假日请在“设置 → 工作时间”中添加。",
+                "zh-Hant": "用於地區節假日的 ISO 3166-2 代碼：ES-MD（馬德里）、DE-BY（巴伐利亞）、US-CA…… 留空：僅全國性節假日。地方性節假日請在「設定 → 工作時間」中加入。"
+              },
+              "placeholder": "ES-MD",
+              "choices": {
+                "source": "calendar/holidays",
+                "list": "regions"
+              }
+            },
+            "type": "string"
+          },
+          "types": {
+            "title": "Kinds of holiday",
+            "description": "Public holidays, unless you want others too.",
+            "default": [
+              "Public"
+            ],
+            "x-ui": {
+              "label": {
+                "en": "Kinds of holiday",
+                "es": "Tipos de festivo",
+                "de": "Arten von Feiertagen",
+                "zh-Hans": "节假日类型",
+                "zh-Hant": "節假日類型"
+              },
+              "help": {
+                "en": "Public holidays, unless you want others too.",
+                "es": "Los festivos oficiales, salvo que quieras otros también.",
+                "de": "Gesetzliche Feiertage, außer du willst auch andere.",
+                "zh-Hans": "默认只有法定假日。",
+                "zh-Hant": "預設只有國定假日。"
+              },
+              "advanced": true
+            },
+            "type": "array",
+            "items": {
+              "title": "Kind",
+              "default": "Public",
+              "x-ui": {
+                "label": {
+                  "en": "Kind",
+                  "es": "Tipo",
+                  "de": "Art",
+                  "zh-Hans": "类型",
+                  "zh-Hant": "類型"
+                },
+                "labels": {
+                  "Public": {
+                    "en": "Public holidays",
+                    "es": "Festivos oficiales",
+                    "de": "Gesetzliche Feiertage",
+                    "zh-Hans": "法定假日",
+                    "zh-Hant": "國定假日"
+                  },
+                  "Bank": {
+                    "en": "Bank holidays",
+                    "es": "Festivos bancarios",
+                    "de": "Bankfeiertage",
+                    "zh-Hans": "银行假日",
+                    "zh-Hant": "銀行假日"
+                  },
+                  "School": {
+                    "en": "School holidays",
+                    "es": "Días sin clase",
+                    "de": "Schulfreie Tage",
+                    "zh-Hans": "学校假日",
+                    "zh-Hant": "學校假日"
+                  },
+                  "Authorities": {
+                    "en": "Public offices closed",
+                    "es": "Cierre de la Administración",
+                    "de": "Behörden geschlossen",
+                    "zh-Hans": "政府机关休息",
+                    "zh-Hant": "政府機關休息"
+                  },
+                  "Optional": {
+                    "en": "Optional holidays",
+                    "es": "Festivos opcionales",
+                    "de": "Optionale Feiertage",
+                    "zh-Hans": "可选假日",
+                    "zh-Hant": "可選假日"
+                  },
+                  "Observance": {
+                    "en": "Observances (not a day off)",
+                    "es": "Conmemoraciones (no festivas)",
+                    "de": "Gedenktage (kein freier Tag)",
+                    "zh-Hans": "纪念日（不放假）",
+                    "zh-Hant": "紀念日（不放假）"
+                  }
+                }
+              },
+              "type": "string",
+              "enum": [
+                "Public",
+                "Bank",
+                "School",
+                "Authorities",
+                "Optional",
+                "Observance"
+              ]
+            }
+          },
+          "names": {
+            "title": "Your names for them",
+            "description": "Nager.Date names them in English: give any of them a name in your language.",
+            "default": {},
+            "x-ui": {
+              "label": {
+                "en": "Your names for them",
+                "es": "Tus nombres para ellos",
+                "de": "Deine Namen dafür",
+                "zh-Hans": "自定义名称",
+                "zh-Hant": "自訂名稱"
+              },
+              "help": {
+                "en": "Nager.Date names them in English: give any of them a name in your language.",
+                "es": "Nager.Date los nombra en inglés: ponle a cualquiera un nombre en tu idioma.",
+                "de": "Nager.Date nennt sie auf Englisch: Gib jedem einen Namen in deiner Sprache.",
+                "zh-Hans": "Nager.Date 使用英文名称：可为任意节假日设置中文名称。",
+                "zh-Hant": "Nager.Date 使用英文名稱：可為任何節假日設定中文名稱。"
+              },
+              "advanced": true,
+              "keyChoices": {
+                "source": "calendar/holidays",
+                "list": "names"
+              }
+            },
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      }
     }
   ],
   "interludes": [],
@@ -1013,5 +1743,16 @@
   "support": {
     "issues": "https://github.com/kiosko-lcd/kiosko-plugin-calendar/issues",
     "docs": "https://github.com/kiosko-lcd/kiosko-plugin-calendar#readme"
+  },
+  "resources": {
+    "memoryMb": 20,
+    "cpu": "low",
+    "note": {
+      "en": "Reading a contacts file with photos, when it changes, holds a few MB more for a moment.",
+      "es": "Leer un archivo de contactos con fotos, cuando cambia, ocupa unos MB más durante un momento.",
+      "de": "Das Lesen einer Kontaktdatei mit Fotos braucht, wenn sie sich ändert, kurz ein paar MB mehr.",
+      "zh-Hans": "联系人文件带照片时，每次变动后读取会短暂多占用几 MB。",
+      "zh-Hant": "聯絡人檔案帶照片時，每次變動後讀取會短暫多占用幾 MB。"
+    }
   }
 }

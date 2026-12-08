@@ -1,0 +1,42 @@
+BEGIN:VCARD
+VERSION:3.0
+UID:kiosko-test-ana
+FN:Ana García
+N:García;Ana;;;
+BDAY:1986-12-12
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:kiosko-test-kim
+FN:Kim Lee
+N:Lee;Kim;;;
+TEL;TYPE=CELL:+34 600 000 000
+END:VCARD
+BEGIN:VCARD
+VERSION:4.0
+UID:kiosko-test-lena
+FN:Lena Schmidt
+N:Schmidt;Lena;;;
+BDAY:--1224
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:kiosko-test-luis
+FN:Luis Pérez
+N:Pérez;Luis;;;
+BDAY:1990-12-08
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:kiosko-test-sam
+FN:Sam Taylor
+N:Taylor;Sam;;;
+BDAY:2000-02-29
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+UID:kiosko-test-wang
+FN:王芳
+N:王;芳;;;
+BDAY:1979-01-15
+END:VCARD

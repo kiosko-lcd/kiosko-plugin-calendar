@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { cacheFiles, fetchAll, fetchIcs } from './feed.ts';
+import { cacheFiles, fetchAll, fetchIcs, limitedText } from './feed.ts';
 
 const FEED = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n';
 /** The secret part of a published address: it must never reach a file name or a log line. */
@@ -110,6 +110,39 @@ test('feed: a server error falls back to the copy; a web page instead of a feed 
     await assert.rejects(fetchIcs(srv.url('/page'), { dir, timeoutMs: 5000 }), /web page, not a calendar/);
   } finally {
     await srv.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('feed: an answer past its limit is not read (declared or not); the copy on disk stays, the reason said; what is kept can be less', async () => {
+  // The body cut as it streams, with or without a size declared.
+  await assert.rejects(limitedText(new Response('x'.repeat(2048), { headers: { 'content-length': '2048' } }), 1024), /larger than/);
+  const stream = new ReadableStream<Uint8Array>({ pull: (c) => c.enqueue(new Uint8Array(600)) });
+  await assert.rejects(limitedText(new Response(stream), 1024), /larger than/);
+  assert.equal(await limitedText(new Response('fits'), 1024), 'fits');
+  const big = 'BEGIN:VCALENDAR\r\n' + `X-JUNK:${'x'.repeat(4096)}\r\n` + 'END:VCALENDAR\r\n';
+  const server = createServer((req, res) => {
+    if (req.url === '/small') return void res.writeHead(200, { etag: '"s"' }).end(FEED);
+    res.writeHead(200).end(big);
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  const dir = tempDir();
+  try {
+    const at = (p: string) => `http://127.0.0.1:${port}${p}`;
+    // A copy first, then the same address answering too much: the copy, and why.
+    const slim = (body: string) => body.replace('VERSION:2.0\r\n', '');
+    const first = await fetchIcs(at('/small'), { dir, timeoutMs: 5000, maxBytes: 1024, slim });
+    assert.equal(first.ics, 'BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n', 'slimmed');
+    assert.equal(readFileSync(cacheFiles(dir, at('/small')).ics, 'utf8'), first.ics, 'the copy on disk is the slim one');
+    writeFileSync(cacheFiles(dir, at('/big')).ics, FEED);
+    const fallback = await fetchIcs(at('/big'), { dir, timeoutMs: 5000, maxBytes: 1024 });
+    assert.deepEqual([fallback.cached, fallback.error], [true, 'the answer is larger than 1 KB']);
+    await assert.rejects(fetchIcs(at('/big'), { dir: tempDir(), timeoutMs: 5000, maxBytes: 1024 }), /larger than/);
+    // No limit asked: read whole, as before.
+    assert.equal((await fetchIcs(at('/big'), { dir: tempDir(), timeoutMs: 5000 })).ics, big);
+  } finally {
+    server.close();
     rmSync(dir, { recursive: true, force: true });
   }
 });
