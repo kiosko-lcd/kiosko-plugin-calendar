@@ -7,6 +7,7 @@
 import { drawMore, hanScript, listLayout, type Box } from '@kiosko/sdk';
 import { localMidnight } from './dates.ts';
 import type { Painter } from './draw.ts';
+import { overhang, type TextOpts } from './ink.ts';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -83,14 +84,38 @@ export function whenOf(days: number, key: string, locale: string): string {
   return shortDate(key, locale);
 }
 
-const inset = (b: Box): Box => ({ ...b, x: b.x + 2, w: b.w - 2 });
+/** Pixels kept between the card's left edge and its texts. */
+const INSET = 2;
+const inset = (b: Box): Box => ({ ...b, x: b.x + INSET, w: b.w - INSET });
+
+/**
+ * Where a text starts from the card's left edge: the inset, or further in
+ * when its first letter hangs left of where it starts by as much (a "j" in
+ * Arial or in a serif font), with a pixel to spare: each system paints with
+ * its own font and hinting.
+ */
+const leadOf = (p: Painter, text: string, o: TextOpts) => Math.max(INSET, overhang(p.g, p.kit, text, o).left + 1);
+
+/** How much narrower than the inset box a text must be for its ink to stay in the card: what it hangs past the inset on the left and past its width on the right. */
+function spare(p: Painter, text: string, o: TextOpts): number {
+  const ink = overhang(p.g, p.kit, text, o);
+  return Math.max(INSET, ink.left + 1) - INSET + ink.right;
+}
+
+/** A text from the card's left edge `x`, cut by its ink to the card's width `w`. */
+function drawLeft(p: Painter, text: string, x: number, y: number, w: number, o: TextOpts): void {
+  const ink = (t: string) => ({ left: leadOf(p, t, o), right: overhang(p.g, p.kit, t, o).right });
+  const whole = ink(text);
+  const shown = p.kit.truncate(p.g, text, Math.max(0, w - whole.left - whole.right), o);
+  p.kit.drawTracked(p.g, shown, x + (shown === text ? whole : ink(shown)).left, y, o);
+}
 
 const toneColor = (p: Painter, tone: Tone) => (tone === 'today' ? p.theme.colors.ok : tone === 'soon' ? p.theme.colors.info : p.theme.colors.inkDim);
 
 /** The hero in its box: kicker, title as big as fits (two lines at most), sub and note. */
 export function drawHero(p: Painter, outer: Box, h: Hero): void {
   const { g, kit, theme } = p;
-  // A pixel in from the left: some letters (a serif j) hang left of where they start.
+  // A little in from the left (more for a letter that hangs left of where it starts).
   const box = inset(outer);
   const c = theme.colors;
   const f = theme.fonts;
@@ -99,7 +124,7 @@ export function drawHero(p: Painter, outer: Box, h: Hero): void {
   const unit = clamp(Math.min(box.h / 5.2, box.w / 9), 9, 40);
   const kickerO = { size: Math.round(clamp(unit * 0.62, 9, 26)), family: f.sansBold, color: toneColor(p, h.tone), smallCaps: true, tracking: Math.max(0.5, unit * 0.04) };
   // A long kicker ("Today · Tuesday, December 8") a little smaller rather than cut, down to three quarters.
-  kickerO.size = Math.max(Math.round(kickerO.size * 0.75), Math.min(kickerO.size, kit.fitSize(g, h.kicker, box.w, kickerO, 9)));
+  kickerO.size = Math.max(Math.round(kickerO.size * 0.75), Math.min(kickerO.size, kit.fitSize(g, h.kicker, box.w - spare(p, h.kicker, kickerO), kickerO, 9)));
   const subO = { size: Math.round(clamp(unit * 0.7, 9, 30)), family: f.sans, color: c.inkDim };
   const noteO = { ...subO, color: c.warn };
   const kickerH = kickerO.size * 1.5 * k;
@@ -118,7 +143,7 @@ export function drawHero(p: Painter, outer: Box, h: Hero): void {
   const titleO = { size: Math.round(titleMax), family: f.sansBold, color: h.tone === 'today' ? c.ok : c.ink };
   // One line if it fits at a fair size; else two, smaller, as big as they fit whole and broken between words.
   let titleLines = [h.title];
-  const one = kit.fitSize(g, h.title, box.w, titleO, 9);
+  const one = kit.fitSize(g, h.title, box.w - spare(p, h.title, titleO), titleO, 9);
   titleO.size = Math.min(titleO.size, one);
   if (one < titleMax * 0.6 && box.h >= kickerH + below + titleMax * 1.2 * k) {
     const joiner = hanScript(p.locale) ? '' : ' ';
@@ -126,7 +151,7 @@ export function drawHero(p: Painter, outer: Box, h: Hero): void {
       const two = kit.wrapLines(g, h.title, box.w, 2, { ...titleO, size });
       // wrapLines cuts the last line with an ellipsis when the text needs more, and a long word in two: neither.
       if (kickerH + below + 2 * size * 1.08 * k > box.h) continue;
-      if (two.length === 2 && two.join(joiner) === h.title && two.every((l) => kit.measureTracked(g, l, { ...titleO, size }) <= box.w)) {
+      if (two.length === 2 && two.join(joiner) === h.title && two.every((l) => kit.measureTracked(g, l, { ...titleO, size }) <= box.w - spare(p, l, { ...titleO, size }))) {
         titleO.size = size;
         titleLines = two;
         break;
@@ -136,15 +161,15 @@ export function drawHero(p: Painter, outer: Box, h: Hero): void {
   const titleLead = titleO.size * 1.08 * k;
   const block = kickerH + titleLines.length * titleLead + below;
   let y = box.y + Math.max(0, (box.h - block) / 2);
-  kit.drawTracked(g, kit.truncate(g, h.kicker, box.w, kickerO), box.x, y + kickerO.size * k, kickerO);
+  drawLeft(p, h.kicker, outer.x, y + kickerO.size * k, outer.w, kickerO);
   y += kickerH;
   for (const line of titleLines) {
-    kit.drawTracked(g, kit.truncate(g, line, box.w, titleO), box.x, y + titleO.size * 0.88 * k, titleO);
+    drawLeft(p, line, outer.x, y + titleO.size * 0.88 * k, outer.w, titleO);
     y += titleLead;
   }
   for (const { o, lines } of extra)
     for (const line of lines) {
-      kit.drawTracked(g, kit.truncate(g, line, box.w, o), box.x, y + o.size * 1.05 * k, o);
+      drawLeft(p, line, outer.x, y + o.size * 1.05 * k, outer.w, o);
       y += subH;
     }
 }
@@ -172,19 +197,25 @@ export function drawRows(p: Painter, outer: Box, rows: readonly Row[], o: { rows
   const short = shown.some((r) => r.dated && r.whenShort && !long(r));
   const whenOf = (r: Row) => (r.whenShort && ((short && r.dated) || !long(r)) ? r.whenShort : r.when);
   const whenW = Math.min(limit, Math.max(...shown.map((r) => kit.measureTracked(g, whenOf(r), whenO))));
+  // The column a little further in when one of its first letters hangs left of where it starts.
+  const left = box.x - INSET + Math.max(...shown.map((r) => leadOf(p, whenOf(r), whenO)));
   shown.forEach((r, i) => {
     const top = box.y + i * plan.rowH;
     const base = top + plan.rowH / 2 + R * 0.36;
-    kit.drawTracked(g, kit.truncate(g, whenOf(r), whenW, whenO), box.x, base, { ...whenO, color: r.tone === 'plain' ? c.inkDim : toneColor(p, r.tone) });
-    const x = box.x + whenW + R * 0.7;
+    kit.drawTracked(g, kit.truncate(g, whenOf(r), whenW, whenO), left, base, { ...whenO, color: r.tone === 'plain' ? c.inkDim : toneColor(p, r.tone) });
+    const x = left + whenW + R * 0.7;
     let right = box.x + box.w;
     // The side text, or its short form, while it leaves the title most of the row.
     const side = [r.side, r.sideShort].find((t) => t && kit.measureTracked(g, t, sideO) <= (box.w - whenW) * 0.35);
     if (side) {
-      kit.drawTracked(g, side, right, base, sideO);
-      right -= kit.measureTracked(g, side, sideO) + R * 0.6;
+      // Its last letter's ink inside the card.
+      const past = overhang(g, kit, side, sideO).right;
+      kit.drawTracked(g, side, right - past, base, sideO);
+      right -= past + kit.measureTracked(g, side, sideO) + R * 0.6;
     }
-    if (right - x > R) kit.drawTracked(g, kit.truncate(g, r.title, right - x, titleO), x, base, { ...titleO, color: r.tone === 'today' ? c.ok : c.ink });
+    // On the card's edge (no side text), cut by its ink.
+    const room = right - x - (side ? 0 : overhang(g, kit, r.title, titleO).right);
+    if (room > R) kit.drawTracked(g, kit.truncate(g, r.title, room, titleO), x, base, { ...titleO, color: r.tone === 'today' ? c.ok : c.ink });
   });
   const hidden = rows.length - shown.length;
   if (hidden > 0 && plan.more) drawMore(g, p, { hidden, more: { ...plan.more, y: box.y + shown.length * plan.rowH } });
