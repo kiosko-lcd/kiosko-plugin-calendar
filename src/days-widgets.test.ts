@@ -6,13 +6,14 @@ process.env.TZ = 'Europe/Madrid';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DEFAULT_WORKDAY, defaultsOf } from '@kiosko/sdk';
+import { DEFAULT_WORKDAY, defaultsOf, type Theme } from '@kiosko/sdk';
 import { renderWidget, widgetState } from '@kiosko/sdk/testing';
 import { mergeBirthdays, parseVcards, type Birthday } from './birthdays.ts';
 import { demoBirthdays, demoHolidays, type HolidaysData } from './days-demo.ts';
 import { BIRTHDAYS, HOLIDAYS } from './days-source.ts';
 import { birthdaysWidget, holidaysWidget } from './days-widgets.ts';
 import { holidaysFor, parseNager, regionsOf } from './holidays.ts';
+import { PANEL_FONTS, panelTheme } from './test-helpers.ts';
 
 const fx = (name: string) => readFileSync(new URL(`fixtures/${name}`, import.meta.url), 'utf8');
 // Tuesday 8 December 2026, 10:00 in Madrid: a holiday, and Luis's birthday.
@@ -34,7 +35,8 @@ const sizes = [
   { w: 600, h: 800 },
 ];
 
-test('both cards stay in their box, at every size, theme and language', () => {
+/** Where the cards paint outside their box, with the system's fonts or with the given theme's. */
+function spills(themeOf: (id: string) => string | Theme = (id) => id): string[] {
   const themes = ['midnight', 'paper', 'ink'];
   const locales = ['en', 'es', 'de', 'zh-Hans', 'zh-Hant'];
   const spills: string[] = [];
@@ -50,10 +52,19 @@ test('both cards stay in their box, at every size, theme and language', () => {
     for (const size of sizes) {
       const theme = themes[i % themes.length]!;
       const locale = locales[i++ % locales.length]!;
-      const r = renderWidget(w as typeof birthdaysWidget, { now: at, size, theme, locale, sources });
+      const r = renderWidget(w as typeof birthdaysWidget, { now: at, size, theme: themeOf(theme), locale, sources });
       if (r.error || r.outside > 0) spills.push(`${name} ${size.w}×${size.h} ${theme} ${locale}: ${r.error ?? `${r.outside} px out`}`);
     }
-  assert.deepEqual(spills, []);
+  return spills;
+}
+
+test('both cards stay in their box, at every size, theme and language', () => {
+  assert.deepEqual(spills(), []);
+});
+
+// Text is kept in by its ink, not its advance: some letters paint before their start (a "j") or past their width.
+test('and with the panel’s own fonts, the same on every system', { skip: PANEL_FONTS ? false : 'DejaVu not found' }, () => {
+  assert.deepEqual(spills(panelTheme), []);
 });
 
 test('birthdays: today’s big, with the age; the next ones by day, with theirs', () => {
