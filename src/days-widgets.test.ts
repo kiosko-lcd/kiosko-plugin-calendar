@@ -68,7 +68,7 @@ test('and with the panel’s own fonts, the same on every system', { skip: PANEL
 });
 
 test('birthdays: today’s big, with the age; the next ones by day, with theirs', () => {
-  const r = renderWidget(birthdaysWidget, { now, size: { w: 320, h: 240 }, sources: bOn(contacts), options: { days: 60 } });
+  const r = renderWidget(birthdaysWidget, { now, size: { w: 340, h: 240 }, sources: bOn(contacts), options: { days: 60 } }); // room for «turns 40» with the panel's own fonts
   assert.deepEqual(r.texts.slice(0, 4), ['Today · Tuesday, December 8', 'Luis Pérez', 'turns 36 today', 'Happy birthday!']);
   // Each row: when (the dates in one form: short, as one long one doesn’t fit), the age on the right, then the name.
   assert.deepEqual(r.texts.slice(4), ['Saturday', 'turns 40', 'Ana García', 'Dec 24', 'Lena Schmidt', 'Jan 15', 'turns 48', '王芳']);
@@ -103,7 +103,7 @@ test('holidays: the next one big, the bridge to take, the ones after', () => {
   assert.deepEqual(ct.texts.slice(0, 4), ['In 5 days', 'Constitution Day', 'Sunday, December 6', 'Bridge: take Mon, Dec 7 off, 4 days in a row']);
   assert.deepEqual(ct.texts.slice(4, 10), ['Tue, Dec 8', 'Immaculate Conception', 'Fri, Dec 25', 'Christmas Day', 'Sat, Dec 26', "St. Stephen's Day"]);
   // Madrid on the 8th: today is a holiday; no bridge left this year.
-  const md = renderWidget(holidaysWidget, { now, size: { w: 480, h: 300 }, locale: 'es', sources: hOn(spain('ES-MD')) });
+  const md = renderWidget(holidaysWidget, { now, size: { w: 520, h: 300 }, locale: 'es', sources: hOn(spain('ES-MD')) }); // the name on one line with the panel's fonts
   assert.deepEqual(md.texts.slice(0, 3), ['Hoy', 'Immaculate Conception', 'martes, 8 de diciembre']);
   assert.ok(!md.texts.some((t) => /Puente/.test(t)));
   assert.deepEqual(renderWidget(holidaysWidget, { now, sources: {}, demo: false }).texts, ['Choose your country', 'In the Holidays source']);

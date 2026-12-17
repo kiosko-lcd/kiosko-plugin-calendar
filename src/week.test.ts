@@ -265,7 +265,8 @@ function paint(workday: Workday, sources: Record<string, unknown>, options: Reco
 test('widget: holidays, no working days, no calendar yet', () => {
   const holiday = paint({ ...DEFAULT_WORKDAY, holidays: ['2026-11-26'] }, { [SOURCE]: demoWeek(THU, 'es') });
   assert.ok(holiday.includes('Festivo'), holiday.join(' | '));
-  assert.ok(holiday.includes('Próximo hueco de 2 h: mañana 12:00–15:00'), holiday.join(' | '));
+  // On one line, or as a title and its time when the panel's fonts leave no room.
+  assert.ok(holiday.includes('Próximo hueco de 2 h: mañana 12:00–15:00') || (holiday.includes('Próximo hueco de 2 h') && holiday.includes('mañana 12:00–15:00')), holiday.join(' | '));
   assert.deepEqual(paint({ ...DEFAULT_WORKDAY, days: [] }, { [SOURCE]: [] }).slice(0, 1), ['Sin días laborables']);
   assert.deepEqual(paint(DEFAULT_WORKDAY, {}).slice(0, 1), ['Aún sin calendario']);
   // A calendar filter: only "Work" meetings count.
